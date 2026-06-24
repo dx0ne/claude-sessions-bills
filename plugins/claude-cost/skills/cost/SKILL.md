@@ -30,8 +30,9 @@ Translate the user's intent into flags rather than guessing:
 - "project X by day" → `--by day,project`
 - "pivot / matrix, projects as rows and days as columns" → `--by project,day --pivot`
 - "just project X" → `--project X`
-- "this/current session" → `--session <id>` (the session's id, e.g. its 8-char prefix)
-- "current project today" → `--project <name> --since <today's date>` (or `--days 1`)
+- "this / current session" → `--this session` (auto-detects the active session — no id needed)
+- "this / current project" → `--this project` (auto-detects from the working dir; prints today + all-time total)
+- a specific session by id → `--session <id>` (e.g. its 8-char prefix from `--by session`)
 - "export / save to csv" → `--csv` (to screen) or `--csv --out <file>` (writes the
   file AND prints the table); `--json` for JSON
 

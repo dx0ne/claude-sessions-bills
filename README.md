@@ -32,6 +32,8 @@ session — invoke it as `/claude-cost:cost`, or just **ask in natural language*
 Pass any of these flags after `/claude-cost:cost`:
 
 ```
+/claude-cost:cost --this session           # the session you're in right now
+/claude-cost:cost --this project           # this project: today + all-time total
 /claude-cost:cost                          # cost by project + grand total
 /claude-cost:cost --by session             # per session (adds a date column)
 /claude-cost:cost --by model               # per model
@@ -56,6 +58,7 @@ python plugins/claude-cost/scripts/claude_cost.py --by project,day --pivot
 
 | Flag | Meaning |
 |------|---------|
+| `--this session\|project` | Auto-detect the **current** session (newest transcript) or project (working dir) — no id needed. `--this project` prints today + all-time total. |
 | `--by DIM[,DIM]` | Group by `project`, `session`, `model`, `day` (comma-separate for multi-dim). Default `project`. |
 | `--pivot` | Cross-tab: `--by ROWS,COLS --pivot` puts the first dim on rows, second on columns, cells = cost, with row/column totals. |
 | `--project NAME` | Only sessions whose project name contains `NAME`. |

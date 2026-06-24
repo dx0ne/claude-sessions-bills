@@ -20,6 +20,7 @@ Examples
 """
 
 import argparse
+import copy
 import glob
 import json
 import os
@@ -507,6 +508,66 @@ def pivot_csv(groups, args):
             stream.close()
 
 
+def _clone_args(args, **over):
+    a = copy.copy(args)
+    for k, v in over.items():
+        setattr(a, k, v)
+    return a
+
+
+def detect_current_project():
+    return os.path.basename(os.getcwd().rstrip("/\\")) or os.getcwd()
+
+
+def detect_current_session():
+    """Best-effort current session id: an env var if Claude Code exports one,
+    else the most-recently-modified transcript (the one being written now)."""
+    for k in ("CLAUDE_SESSION_ID", "CLAUDE_CODE_SESSION_ID", "CLAUDE_SESSION"):
+        v = os.environ.get(k)
+        if v:
+            return v
+    base = os.path.expanduser(os.path.join("~", ".claude", "projects"))
+    newest, best_m = None, -1.0
+    for p in glob.glob(os.path.join(base, "**", "*.jsonl"), recursive=True):
+        try:
+            m = os.path.getmtime(p)
+        except OSError:
+            continue
+        if m > best_m:
+            best_m, newest = m, p
+    return os.path.splitext(os.path.basename(newest))[0] if newest else None
+
+
+def this_report(args, pricing):
+    if args.this_scope == "project":
+        proj = detect_current_project()
+        base = _clone_args(args, project=proj, session=None, days=None,
+                           since=None, by=["project"])
+        _, total, _, nf = scan(base, pricing)
+        today = datetime.now(timezone.utc).date().isoformat()
+        _, tg, _, _ = scan(_clone_args(base, since=today), pricing)
+        print()
+        print(f"Current project: {proj}   (scanned {nf} session files)")
+        print()
+        lab_today = f"Today ({today}):"
+        print(f"  {lab_today:<20} ${tg['cost']:>10,.2f}   "
+              f"{tg['messages']} turns, {len(tg['sessions'])} sessions")
+        print(f"  {'All-time total:':<20} ${total['cost']:>10,.2f}   "
+              f"{total['messages']} turns, {len(total['sessions'])} sessions")
+        print()
+        return
+
+    # --this session
+    sid = detect_current_session()
+    if not sid:
+        print("could not determine the current session", file=sys.stderr)
+        sys.exit(1)
+    a = _clone_args(args, session=sid, project=None, days=None, since=None,
+                    by=["session"])
+    groups, grand, unknown, nf = scan(a, pricing)
+    human_report(groups, grand, unknown, nf, a)
+
+
 def main():
     ap = argparse.ArgumentParser(
         description="Report Claude Code token usage & cost from local transcripts.")
@@ -516,6 +577,10 @@ def main():
     ap.add_argument("--project", help="only sessions whose project name contains this")
     ap.add_argument("--session", help="only the session whose id contains this "
                                       "(e.g. an 8-char prefix from --by session)")
+    ap.add_argument("--this", dest="this_scope", choices=["session", "project"],
+                    help="auto-detect the CURRENT session (newest transcript) or "
+                         "project (current directory) and report it; "
+                         "--this project shows today + all-time total")
     ap.add_argument("--days", type=int, help="only the last N days")
     ap.add_argument("--since", help="only on/after this date (YYYY-MM-DD)")
     ap.add_argument("--top", type=int, help="show only the top N rows by cost")
@@ -540,6 +605,11 @@ def main():
         ap.error("--out requires --csv or --json (it selects the file format)")
 
     pricing = load_pricing()
+
+    if args.this_scope:
+        this_report(args, pricing)
+        return
+
     groups, grand, unknown, n_files = scan(args, pricing)
 
     def show_table():
