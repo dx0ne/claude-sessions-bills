@@ -1,0 +1,14 @@
+{
+  "name": "claude-sessions-bills",
+  "owner": {
+    "name": "Greg Prusinowski",
+    "email": "grzegorz.prusinowski@migam.org"
+  },
+  "plugins": [
+    {
+      "name": "claude-cost",
+      "source": "./plugins/claude-cost",
+      "description": "Token usage & cost reporting for Claude Code sessions — by project, session, model, or day, with pivot tables and CSV/JSON export."
+    }
+  ]
+}

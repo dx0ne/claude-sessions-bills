@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.csv
+*.json.out
+.DS_Store
+plugins/claude-cost/scripts/claude_cost_pricing.json
