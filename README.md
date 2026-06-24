@@ -18,11 +18,11 @@ the cache read / 5-minute write / 1-hour write tiers), and prints a report.
 This repo is a Claude Code plugin **marketplace**. In Claude Code:
 
 ```
-/plugin marketplace add <github-owner>/claude-sessions-bills
+/plugin marketplace add dx0ne/claude-sessions-bills
 /plugin install claude-cost@claude-sessions-bills
 ```
 
-(Replace `<github-owner>` with wherever you host this repo.) Then restart or reload
+Then restart or reload
 (`/reload-plugins`) when prompted. The `cost` skill becomes available in every
 session — invoke it as `/claude-cost:cost`, or just **ask in natural language**
 ("how much have I spent on Claude Code this week?") and Claude runs it for you.

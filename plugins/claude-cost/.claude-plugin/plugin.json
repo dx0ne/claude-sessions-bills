@@ -3,8 +3,11 @@
   "version": "1.0.0",
   "description": "Token usage & cost reporting for Claude Code sessions — by project, session, model, or day, with pivot tables and CSV/JSON export. Pure-Python, no dependencies.",
   "author": {
-    "name": "Greg Prusinowski",
-    "email": "grzegorz.prusinowski@migam.org"
+    "name": "dx0ne",
+    "url": "https://github.com/dx0ne"
   },
+  "homepage": "https://github.com/dx0ne/claude-sessions-bills",
+  "repository": "https://github.com/dx0ne/claude-sessions-bills",
+  "license": "MIT",
   "keywords": ["cost", "tokens", "usage", "billing", "reporting", "analytics"]
 }
