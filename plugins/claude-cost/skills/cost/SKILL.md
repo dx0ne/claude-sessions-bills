@@ -35,5 +35,7 @@ Translate the user's intent into flags rather than guessing:
 - a specific session by id → `--session <id>` (e.g. its 8-char prefix from `--by session`)
 - "export / save to csv" → `--csv` (to screen) or `--csv --out <file>` (writes the
   file AND prints the table); `--json` for JSON
+- "share this without exposing repo names / for a screenshot" → add `--anonymize`
+  (project names become `project-1`, `project-2`, … by cost; numbers stay real)
 
 Full flag reference: `python "${CLAUDE_PLUGIN_ROOT}/scripts/claude_cost.py" --help`.

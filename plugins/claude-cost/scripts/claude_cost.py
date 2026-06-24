@@ -133,6 +133,61 @@ def cost_of_usage(usage, rates):
     return cost, tokens
 
 
+def _new_group():
+    return {
+        "cost": 0.0, "input": 0, "output": 0, "cache_read": 0,
+        "cache_write": 0, "web_search": 0, "messages": 0,
+        "sessions": set(), "first": None, "last": None,
+    }
+
+
+def anonymize_groups(groups, dims):
+    """Replace real project names with stable aliases (project-1 = highest cost).
+    Touches the 'project' dimension and the project prefix of 'session' keys;
+    model/day are left as-is. Returns a new groups dict."""
+    if not any(d in ("project", "session") for d in dims):
+        return groups
+
+    def proj_of(val, dim):
+        if dim == "project":
+            return val
+        if dim == "session":
+            return val.rsplit(" / ", 1)[0]
+        return None
+
+    proj_cost = defaultdict(float)
+    for key, g in groups.items():
+        for i, d in enumerate(dims):
+            p = proj_of(key[i], d)
+            if p is not None:
+                proj_cost[p] += g["cost"]
+    order = [p for p, _ in sorted(proj_cost.items(), key=lambda kv: -kv[1])]
+    alias = {p: f"project-{i+1}" for i, p in enumerate(order)}
+
+    def remap(val, dim):
+        if dim == "project":
+            return alias.get(val, val)
+        if dim == "session":
+            pfx, sep, sfx = val.partition(" / ")
+            return f"{alias.get(pfx, pfx)}{sep}{sfx}"
+        return val
+
+    new = defaultdict(_new_group)
+    for key, g in groups.items():
+        nk = tuple(remap(v, d) for v, d in zip(key, dims))
+        ng = new[nk]
+        ng["cost"] += g["cost"]
+        ng["messages"] += g["messages"]
+        ng["sessions"] |= g["sessions"]
+        for k in ("input", "output", "cache_read", "cache_write", "web_search"):
+            ng[k] += g[k]
+        if g["first"] and (ng["first"] is None or g["first"] < ng["first"]):
+            ng["first"] = g["first"]
+        if g["last"] and (ng["last"] is None or g["last"] > ng["last"]):
+            ng["last"] = g["last"]
+    return new
+
+
 def scan(args, pricing):
     base = os.path.expanduser(os.path.join("~", ".claude", "projects"))
     files = glob.glob(os.path.join(base, "**", "*.jsonl"), recursive=True)
@@ -141,11 +196,7 @@ def scan(args, pricing):
     if args.days:
         since = datetime.now(timezone.utc) - timedelta(days=args.days)
 
-    groups = defaultdict(lambda: {
-        "cost": 0.0, "input": 0, "output": 0, "cache_read": 0,
-        "cache_write": 0, "web_search": 0, "messages": 0,
-        "sessions": set(), "first": None, "last": None,
-    })
+    groups = defaultdict(_new_group)
     unknown_models = defaultdict(int)
     grand = {"cost": 0.0, "input": 0, "output": 0, "cache_read": 0,
              "cache_write": 0, "web_search": 0, "messages": 0, "sessions": set()}
@@ -546,8 +597,9 @@ def this_report(args, pricing):
         _, total, _, nf = scan(base, pricing)
         today = datetime.now(timezone.utc).date().isoformat()
         _, tg, _, _ = scan(_clone_args(base, since=today), pricing)
+        label = "project-1" if args.anonymize else proj
         print()
-        print(f"Current project: {proj}   (scanned {nf} session files)")
+        print(f"Current project: {label}   (scanned {nf} session files)")
         print()
         lab_today = f"Today ({today}):"
         print(f"  {lab_today:<20} ${tg['cost']:>10,.2f}   "
@@ -565,6 +617,8 @@ def this_report(args, pricing):
     a = _clone_args(args, session=sid, project=None, days=None, since=None,
                     by=["session"])
     groups, grand, unknown, nf = scan(a, pricing)
+    if args.anonymize:
+        groups = anonymize_groups(groups, a.by)
     human_report(groups, grand, unknown, nf, a)
 
 
@@ -584,6 +638,9 @@ def main():
     ap.add_argument("--days", type=int, help="only the last N days")
     ap.add_argument("--since", help="only on/after this date (YYYY-MM-DD)")
     ap.add_argument("--top", type=int, help="show only the top N rows by cost")
+    ap.add_argument("--anonymize", action="store_true",
+                    help="replace real project names with stable aliases "
+                         "(project-1 = highest cost) — for sharing reports/screenshots")
     ap.add_argument("--pivot", action="store_true",
                     help="cross-tab: --by takes exactly two dims (rows,cols), "
                          "cells are cost with row+column totals, e.g. --by project,day --pivot")
@@ -611,6 +668,8 @@ def main():
         return
 
     groups, grand, unknown, n_files = scan(args, pricing)
+    if args.anonymize:
+        groups = anonymize_groups(groups, args.by)
 
     def show_table():
         if args.pivot:

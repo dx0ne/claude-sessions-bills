@@ -68,8 +68,67 @@ python plugins/claude-cost/scripts/claude_cost.py --by project,day --pivot
 | `--top N` | Show only the top N rows by cost. |
 | `--csv` / `--json` | Machine-readable output instead of a table. |
 | `--out FILE` | Write the CSV/JSON to a file (also prints the table to screen). |
+| `--anonymize` | Replace project names with stable aliases (`project-1` = highest cost) — for sharing reports or screenshots. |
 
 Dates are computed in UTC.
+
+## Example output
+
+Real usage, with `--anonymize` so project names are aliased while every number is
+genuine.
+
+`/cost` — cost by project:
+
+```text
+Claude Code token cost - by project
+scanned 295 session files
+
+PROJECT          COST        IN       OUT   CACHE-R   CACHE-W    MSGS
+---------------------------------------------------------------------
+project-1  $   915.19     3.68M     3.38M   950.40M    43.18M    6929
+project-2  $   419.66     1.05M     2.92M   404.15M    16.62M    4143
+project-3  $   121.00    167.9K    820.1K   101.11M     4.91M     672
+project-4  $   117.39    347.6K     1.02M    92.43M     4.45M     934
+project-5  $    93.20    159.8K    965.0K    96.70M     1.99M     724
+project-6  $    72.49    210.3K    561.1K    61.85M     2.65M     450
+project-7  $    68.07     2.47M    362.7K    17.00M     6.00M     539
+project-8  $    67.59     64.2K    245.2K    82.44M     2.08M     256
+---------------------------------------------------------------------
+TOTAL      $  2192.62     9.28M    12.93M     2.04B    93.37M   17153
+
+Grand total: $2192.62 across 286 sessions, 17153 assistant turns.
+```
+
+`/cost --by project,day --pivot` — a project × day matrix with row and column totals:
+
+```text
+Claude Code cost (USD) - project x day  [last 5d]
+scanned 295 session files
+
+PROJECT    2026-06-22  2026-06-23  2026-06-24   TOTAL
+-----------------------------------------------------
+project-1       17.52       65.17       38.32  121.00
+project-2                               67.59   67.59
+project-3       27.30       13.54               40.84
+project-4        0.16       10.08        2.66   12.90
+project-5        0.69        2.63        5.14    8.46
+-----------------------------------------------------
+TOTAL           45.66       91.42      121.62  258.70
+```
+
+`/cost --by model` — where the spend actually goes (cache reads are billed at 0.1×):
+
+```text
+MODEL                            COST        IN       OUT   CACHE-R   CACHE-W    MSGS
+-------------------------------------------------------------------------------------
+claude-opus-4-8            $  1466.24     8.61M     9.38M     1.30B    62.90M   11075
+claude-opus-4-7            $   630.43    431.7K     3.12M   665.56M    26.92M    4979
+claude-fable-5             $    83.45    227.3K    296.5K    38.00M     1.75M     399
+claude-sonnet-4-6          $     9.58       535     88.7K    17.57M    792.3K     469
+claude-haiku-4-5-20251001  $     2.93       912     32.9K    15.04M     1.01M     231
+-------------------------------------------------------------------------------------
+TOTAL                      $  2192.62     9.28M    12.93M     2.04B    93.37M   17153
+```
 
 ## Pricing
 
