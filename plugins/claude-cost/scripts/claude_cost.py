@@ -195,6 +195,8 @@ def scan(args, pricing):
 
                 if args.project and args.project.lower() not in proj.lower():
                     continue
+                if args.session and args.session.lower() not in session_id.lower():
+                    continue
 
                 # compose grouping key across one or more dimensions
                 dim_val = {
@@ -274,6 +276,8 @@ def human_report(groups, grand, unknown, n_files, args):
     scope = []
     if args.project:
         scope.append(f"project~='{args.project}'")
+    if args.session:
+        scope.append(f"session~='{args.session}'")
     if args.days:
         scope.append(f"last {args.days}d")
     if args.since:
@@ -452,6 +456,8 @@ def pivot_report(groups, n_files, args):
     scope = []
     if args.project:
         scope.append(f"project~='{args.project}'")
+    if args.session:
+        scope.append(f"session~='{args.session}'")
     if args.days:
         scope.append(f"last {args.days}d")
     if args.since:
@@ -508,6 +514,8 @@ def main():
                     help="group results by one or more of project,session,model,day "
                          "(comma-separated, e.g. --by day,project). default: project")
     ap.add_argument("--project", help="only sessions whose project name contains this")
+    ap.add_argument("--session", help="only the session whose id contains this "
+                                      "(e.g. an 8-char prefix from --by session)")
     ap.add_argument("--days", type=int, help="only the last N days")
     ap.add_argument("--since", help="only on/after this date (YYYY-MM-DD)")
     ap.add_argument("--top", type=int, help="show only the top N rows by cost")

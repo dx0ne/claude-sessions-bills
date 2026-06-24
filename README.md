@@ -59,6 +59,7 @@ python plugins/claude-cost/scripts/claude_cost.py --by project,day --pivot
 | `--by DIM[,DIM]` | Group by `project`, `session`, `model`, `day` (comma-separate for multi-dim). Default `project`. |
 | `--pivot` | Cross-tab: `--by ROWS,COLS --pivot` puts the first dim on rows, second on columns, cells = cost, with row/column totals. |
 | `--project NAME` | Only sessions whose project name contains `NAME`. |
+| `--session ID` | Only the session whose id contains `ID` (e.g. an 8-char prefix from `--by session`). |
 | `--days N` | Only the last N days. |
 | `--since YYYY-MM-DD` | Only on/after this date. |
 | `--top N` | Show only the top N rows by cost. |
